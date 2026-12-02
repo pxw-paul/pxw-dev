@@ -1045,7 +1045,7 @@ Method FollowObjectChainForType(ParentElement As PXW.DEV.Element, StartClassName
 		Set command=ParentElement.type
 		Do ..SaveCOSXref("CLS",toclass,propertyatom.value,command,propertyatom)
 		Set toclass=$GET(..Analyser.VariablesTypesElement(+objectchain))
-        Set path=path_sep_propertyatom.value,sep="."
+        Set path=path_sep_propertyatom.value
 		Do ..xrefCOSParameterChecks(StartClassName,path,objectchain)
 
         Set objectchain=objectchain.findFirstElementByType("ObjectChain",0) 
@@ -1105,7 +1105,7 @@ Method SQLInternalXREF(Element As PXW.DEV.Element, table As %String = "", column
 Method xrefCOSParameterChecks(ClassName As %String, MethodPath As %String, Element As PXW.DEV.Element)
 {
 	; NOTE that METHOD PATH HAS NO LEADING DOT HERE
-   If ClassName="%SQL.Statement",MethodPath=".%PrepareClassQuery" {
+   If ClassName="%SQL.Statement",MethodPath="%PrepareClassQuery" {
         ;ClassName As %String = "", pQueryName As %String = "",
         Set paramsE=Element.findFirstElementByType("FunctionParameterList")
         Do paramsE.findElementsByType("FunctionParameter",.plist,0)

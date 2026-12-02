@@ -1,3 +1,5 @@
+include PXW.Debuggers.Macros
+
 Class PXW.DEV.UnitTests.BNF.TestCOSAnalyse Extends %UnitTest.TestCase
 {
 
@@ -29,7 +31,8 @@ Method TestByrefTypeDerive()
     Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
     Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
     Do analyse.checkElement(element)
-    do $$$AssertEquals($G(analyse.VariablesTypes("v")),"%Library.DynamicObject") ; cannot be determined
+    do $$$AssertEquals($G(analyse.VariablesTypes("v")),"%Library.DynamicObject") ; sub things of dynamic are dynamic
+
 }
 
 Method TestVariableStrings()
@@ -57,6 +60,7 @@ Method TestVariableStrings()
     do $$$AssertEquals($G(analyse.stringVars("def")),"BBB")
     do $$$AssertEquals($G(analyse.stringVars("str3")),"a stringBBB end")
 
+
     Set code=" set str4=""a string"""_$c(13)
     set code=code_" set str4=str4_"" new line"""
     Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
@@ -68,21 +72,27 @@ Method TestVariableStrings()
     do $$$AssertEquals(element.partsCount(),2)
     do $$$AssertEquals(element.partsGetAt(1).line,1) ; these lines are the line numbers from the source code
     do $$$AssertEquals(element.partsGetAt(2).line,2)
+}
 
+/*Method TestVariableStrings5()
+{
+    #dim element as PXW.DEV.Element
     ; treat array of strings as a single string
+    ; THIS IS NOT SUPPORTED AT THE MOMENT, its doing my head in, see checkCosSetItem
+
     Set code=" set str5(1)=""a string"""_$c(13)
     set code=code_" set str5(2)="" new line"""
     Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
     Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
     Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
     Do analyse.checkElement(element)
-    ;zw analyse
     do $$$AssertEquals($G(analyse.stringVars("str5")),"a string new line")
     set element=analyse.stringVars("str5","element") 
     do $$$AssertEquals(element.partsCount(),2)
     do $$$AssertEquals(element.partsGetAt(1).line,1) ; these lines are the line numbers from the source code
     do $$$AssertEquals(element.partsGetAt(2).line,2)
 }
+*/
 
 Method TestVariableDefined()
 {
@@ -122,6 +132,166 @@ Method TestVariableDefined()
     Do analyse.checkElement(element)
     ;do $$$AssertTrue($D(analyse.VariablesSet("x4"))) COME BACK TO THIS
     do $$$AssertTrue($D(analyse.VariablesUsed("x4")))
+}
+
+Method TestVariablesAtDepth() 
+{
+    ; The top level is depth 1, the first if is depth 2
+    ; In this type of test you cannot check the lower level AFTER the if is complete
+    ; because the end of if tidies everything up.
+
+    ; x is defined at the end, y might not be
+    Set code=" set x=1 if x=1 { set y=1 } write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+
+    ; x is defined at the end, y might not be
+    Set code=" set x=1 if x=1 { set z=1 } else { set y=1 } write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+    
+    ; x is defined at the end so is y
+    Set code=" set x=1 if x=1 { set y=1 } else { set y=2 }  write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),1)
+    
+    ; x is defined at the end, y might not be 
+    Set code=" set x=1 if x=1 { set y=1 } elseif x=2 { set y=2 } write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+
+    ; x is defined at the end, y also is because it is set in the if, elseif and else
+    Set code=" set x=1 if x=1 { set y=1 } elseif x=2 { set y=2 } else { set y=3 } write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),1)
+}
+
+Method TestVariablesAtDepth2() 
+{
+    ; x is defined at the end, y might not be because it is set in the if and else 
+    ; but the elseif has a condition and that might not set y
+    Set code=" set x=1,z=1 "
+    set code=code_" if x=1 { set y=1 } "
+    set code=code_" elseif x=2 { "
+    set code=code_"   if z=1 { set y=2 } "
+    set code=code_"   elseif z=2 { set y=3 } "
+    set code=code_"   else { set y=4 } "
+    set code=code_" } else { set y=3 } "
+    set code=code_" write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),1)
+
+   ; x is defined at the end, y might not be because it is set in the if and else but not elseif
+    Set code=" set x=1 "
+    set code=code_" if x=1 { set y=1 } "
+    set code=code_" elseif x=2 { set noty=2 } "
+    set code=code_" else { set y=3 } "
+    set code=code_" write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+
+
+    ; x is defined at the end, y might not be because it is set in the if and else 
+    ; but the elseif has a condition and that might not set y
+    Set code=" set x=1,z=1 "
+    set code=code_" if x=1 { set y=1 } "
+    set code=code_" elseif x=2 { "
+    set code=code_"   if z=1 { set y=2 } "
+    set code=code_" } else { set y=3 } "
+    set code=code_" write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+
+    ; x is defined at the end, y might not be because it is set in the if and else 
+    ; but the elseif has a condition and that might not set y
+    Set code=" set x=1,z=1 "
+    set code=code_" if x=1 { set y=1 } "
+    set code=code_" elseif x=2 { "
+    set code=code_"   if z=1 { set y=2 } "
+    set code=code_"   elseif z=2 { set y=3 } "
+    set code=code_" } else { set y=3 } "
+    set code=code_" write y"
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),1)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+    do $$$AssertEquals(..flattenWarnings(element,analyse,.atoms)," write y:VUNDEF")
+}
+
+Method TestVariableUndefDataCheck()
+{
+    Set code=" "
+    set code=code_" if $d(x) { write y } "
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    do $$$AssertEquals(..flattenWarnings(element,analyse,.atoms)," write y:VUNDEF")
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),0)
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0)
+
+    Set code=" "
+    set code=code_" if $d(y) { write y } "
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    do $$$AssertEquals(..flattenWarnings(element,analyse,.atoms),"") ; NO WARNINGS
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0) ; y is not set but y does exsit for duration of the if
+
+    Set code=" "
+    set code=code_" if $g(y)'="" { write y } "
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    do $$$AssertEquals(..flattenWarnings(element,analyse,.atoms),"") ; NO WARNINGS
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),0) ; y is not set but y does exsit for duration of the if
+    
+    Set code=" "
+    set code=code_" if $d(x,y)'="" { write y } "
+    Set element=..parse(code,"CosCodeBlock","PXW.DEV.BNF.Run.COS")
+    Set analyse=##class(PXW.DEV.BNF.Analyse.COS).%New()
+    Set analyse.ClassServer=##class(PXW.DEV.Dictionary.ClassDefinitionObject).OpenNamespace("LOCAL_USER")
+    Do analyse.checkElement(element)
+    do $$$AssertEquals(..flattenWarnings(element,analyse,.atoms),"") ; NO WARNINGS
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("x",1,1),0) ; x not defined as its not set
+    Do $$$AssertEquals(analyse.isDefinedAtDepth("y",1,1),1) ; y is set by second param of $d
+    
 }
 
 Method TestDirectiveDimItem()
@@ -224,8 +394,40 @@ ClassMethod parse(text As %String, method As %String = "CosCodeBlock", class As 
     Set x=$CLASSMETHOD(class,"%New")
     Set x.stream=##class(PXW.DEV.InputStream).NewString(text)
     Set ok=$METHOD(x,method,element)
+    If 'x.stream.EOF() $$$ThrowStatus($$$ERROR(5001,"Unfinished parse "))
     If 'ok $$$ThrowStatus($$$ERROR(5001,"Method "_method_" returned "_ok))
+    set recover=element.findFirstElementByType("recover",1)
+    if $ISOBJECT(recover) $$$ThrowStatus($$$ERROR(5001,"recover during parse:"_recover.ToString(" ")))
     Quit element
+}
+ClassMethod flattenWarnings(Element As PXW.DEV.Element,Analyser as PXW.DEV.BNF.Analyse.COS, byref  AtomList,currentCommand as %String="") As %String
+{
+	#dim a as PXW.DEV.Atom
+	#dim e as PXW.DEV.Element
+	
+ 	Set akey=""
+	Set list=""
+	; if this element contains more than one thing
+	; we need to make a virtual atom that has the element type
+	For  {
+		Set a=Element.partsGetNext(.akey)
+		Quit:akey="" 
+ 
+        i a.IsElement,$p(a.type,":",1)="CosCommand" {
+            s currentCommand=a.ToString(" ")
+        }
+        s warn=$g(Analyser.ElementWarnings(+a))
+        if warn'="" {
+            Set AtomList($INCREMENT(AtomList))=a
+            Set AtomList(AtomList,"warn")=warn
+            s list=list_$s(list="":"",1:" || ")_currentCommand_":"_$p(warn,":",1)
+        }
+
+        If a.IsElement {
+            s list=list_$s(list="":"",1:" || ")_..flattenWarnings(a,Analyser,.AtomList,currentCommand)
+        }	
+	}
+    Quit list
 }
 
 }

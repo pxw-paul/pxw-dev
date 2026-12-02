@@ -149,7 +149,8 @@ Method ToStringAtomsOnly(wspace As %String = "") As %String
 Method write(indent As %String = "")
 {
 	Set akey=""
-	Write ($JUSTIFY($LENGTH(indent),2))_indent_"Element="_..type_" "_..%ClassName(1)_" @"_+$THIS,!
+	;Write ($JUSTIFY($LENGTH(indent),2))_indent_"Element="_..type_" "_..%ClassName(1)_" @"_+$THIS,!
+	Write ($JUSTIFY($LENGTH(indent),2))_indent_..type_" "_..%ClassName(1),!
 	For  {
 		Set a=..partsGetNext(.akey)
 		Quit:akey=""
@@ -173,7 +174,8 @@ Method writeFull(indent As %String = "")
 
 Method writeDebug(indent As %String = "")
 {
-	$$$DEBUG(($JUSTIFY($LENGTH(indent),2))_indent_"Element="_..type_" "_..%ClassName(1)_" @"_+$THIS)
+	;$$$DEBUG(($JUSTIFY($LENGTH(indent),2))_indent_"Element="_..type_" "_..%ClassName(1)_" @"_+$THIS)
+	$$$DEBUG(($JUSTIFY($LENGTH(indent),2))_indent_..type_" "_..%ClassName(1))
 	Set akey=""
 	For  {
 		Set a=..partsGetNext(.akey)
@@ -374,7 +376,7 @@ Method findElementsXPath(Path As %String, ByRef OutputList As %Library.ListOfObj
 Method findElementsXPathCondition(Type As %String, Condition As %String, ByRef OutputList As %Library.ListOfObjects)
 {
 	$$$DEBUGMethodBegin
-	$$$DEBUG($$$debugFormat("Type={Type}, Condition={Condition}, OutputList={OutputList}"))
+	;$$$DEBUG($$$debugFormat("Type={Type}, Condition={Condition}, OutputList={OutputList}"))
 	Set condfield=$PIECE(Condition,"=",1)
 	Set condvalue=$PIECE(Condition,"=",2,*)
 	Set uType=$$$UPPER(Type)
@@ -398,11 +400,11 @@ Method findElementsXPathCondition(Type As %String, Condition As %String, ByRef O
 					}
 				}
 				If ok {
-					$$$DEBUG("Inserting(a):"_uType)
+					;$$$DEBUG("Inserting(a):"_uType)
 					Do OutputList.Insert(ele)
 				}
 			} Else {
-				$$$DEBUG("Inserting(b):"_uType)
+				;$$$DEBUG("Inserting(b):"_uType)
 				Do OutputList.Insert(ele)
 			}
 		}

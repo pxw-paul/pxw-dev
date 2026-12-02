@@ -1725,9 +1725,9 @@ Method FollowObjectChainForType(ParentElement As PXW.DEV.Element, StartClassName
             Do ..wrapAtomHTML(propertyatom,"<a class="""_$$$classObjectMember_""" href="""_..HREFToClass(toclass,propertyatom.value)_""">","</a>")
             Set toclass=$GET(..Analyser.VariablesTypesElement(+objectchain))
         } else {
-            Set path=path_"."_propertyatom.value
             Do ..wrapAtomHTML(propertyatom,"<a class="""_$$$classObjectMember_""" href="""_..HREFToClass(toclass,path)_""">","</a>")
         }
+        Set path=path_"."_propertyatom.value       
         Do ..writeCOSParameterChecks(StartClassName,path,objectchain)
 
         Set objectchain=objectchain.findFirstElementByType("ObjectChain",0) 
