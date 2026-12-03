@@ -28,6 +28,33 @@ Method TestIdentifier()
     Do $$$AssertEquals(..parseExpectFail("-",pmeth),0)
 }
 
+Method TestNumber()
+{
+    
+    ; valid names
+    Set pmeth="SqlNumber"
+    Do $$$AssertEquals(..parseAndFlat("1",pmeth),"Number:1")
+    Do $$$AssertEquals(..parseAndFlat("1234567890",pmeth),"Number:1234567890") 
+    Do $$$AssertEquals(..parseAndFlat("23.456",pmeth),"Number:23.456")
+    Do $$$AssertEquals(..parseAndFlat("3.00000001",pmeth),"Number:3.00000001")
+    Do $$$AssertEquals(..parseAndFlat(".01",pmeth),"Number:.01")
+    Do $$$AssertEquals(..parseAndFlat("1.23E45",pmeth),"Number:1.23E45")
+    Do $$$AssertEquals(..parseAndFlat("1.23e45",pmeth),"Number:1.23e45")
+    Do $$$AssertEquals(..parseAndFlat("1E45",pmeth),"Number:1E45")
+    
+    Do $$$AssertEquals(..parseAndFlat("2.3e45E",pmeth),"Number:2.3e45") ; stops at second E
+    Do $$$AssertEquals(..parseAndFlat("2.3.",pmeth),"Number:2.3") ; stops at second .
+    Do $$$AssertEquals(..parseAndFlat(".345.6",pmeth),"Number:.345") ; stops at second .
+
+    ; return nothing, no valid number
+    Do $$$AssertEquals(..parseExpectFail("+",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("A",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("a",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("E",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail(".E",pmeth),0)
+
+}
+
 Method TestSelect()
 {
     Do $$$AssertEquals(..parseAndFlat("SELECT cola,colb"),"SelectCommand:{Keyword:SELECT,SelectList:{ColumnName:cola,,,ColumnName:colb}}")
@@ -112,7 +139,7 @@ ClassMethod flatten(Element As PXW.DEV.Element) As %String
 	Quit str
 }
 
-ClassMethod parseExpectFail(text As %String, method As %String = "CosCodeBlock", class As %String = "PXW.DEV.BNF.Run.COS") As %Boolean
+ClassMethod parseExpectFail(text As %String, method As %String = "CosCodeBlock", class As %String = "PXW.DEV.BNF.Run.SQL") As %Boolean
 {
     #dim x as PXW.DEV.BNF.super
     Set element=##class(PXW.DEV.Element).%New()

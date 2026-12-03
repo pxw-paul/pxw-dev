@@ -14,51 +14,51 @@ Method Identifier(ParentElement As PXW.DEV.BNF.Element) As %Boolean
     Do:('..whitespace&&'..comment) ..skipWhiteSpaceAndComments()
 
     ; identifiers can be strings ""
-    if ..peek(1)="""" {
-        set q1=..next()
-        set instring=1
-        set ch50=..stream.PeekToEol()
-        set pos=1
-        while $e(ch50,pos)'="" && instring {
-            set ch=$e(ch50,pos),ch2=$e(ch50,pos+1)
+    If ..peek(1)="""" {
+        Set q1=..next()
+        Set instring=1
+        Set ch50=..stream.PeekToEol()
+        Set pos=1
+        While $EXTRACT(ch50,pos)'="" && instring {
+            Set ch=$EXTRACT(ch50,pos),ch2=$EXTRACT(ch50,pos+1)
             ; embedded quotes or end of string
-            if ch="""" {
-                if ch2="""" {
-                    set pos=pos+2
-                } else {
-                    set instring=0
+            If ch="""" {
+                If ch2="""" {
+                    Set pos=pos+2
+                } Else {
+                    Set instring=0
                 }
-            } else {
-                set pos=pos+1
+            } Else {
+                Set pos=pos+1
             }
         }
-        set string=..nextNotEOL(pos-1)
-        set q2=..next()
-        set atom=..newAtom(ParentElement.type,string)
-        set atom.start=q1
-        set atom.end=q2
-        do ParentElement.AddPart(atom)
-        set ok=1
-    } else {
-        s ch50=..stream.PeekToEol()
-        set pos=1
-        if $e(ch50,pos)="%" set pos=pos+1
-        if $e(ch50,pos)="%" set pos=pos+1
-        if $e(ch50,pos)="_" set pos=pos+1
-        if $e(ch50,pos)?1A set pos=pos+1
-        if pos>1 {
-            while ($e(ch50,pos,pos)?1AN) || ($e(ch50,pos,pos)="_") {
-                set pos=pos+1
+        Set string=..nextNotEOL(pos-1)
+        Set q2=..next()
+        Set atom=..newAtom(ParentElement.type,string)
+        Set atom.start=q1
+        Set atom.end=q2
+        Do ParentElement.AddPart(atom)
+        Set ok=1
+    } Else {
+        Set ch50=..stream.PeekToEol()
+        Set pos=1
+        If $EXTRACT(ch50,pos)="%" Set pos=pos+1
+        If $EXTRACT(ch50,pos)="%" Set pos=pos+1
+        If $EXTRACT(ch50,pos)="_" Set pos=pos+1
+        If $EXTRACT(ch50,pos)?1A Set pos=pos+1
+        If pos>1 {
+            While ($EXTRACT(ch50,pos,pos)?1AN) || ($EXTRACT(ch50,pos,pos)="_") {
+                Set pos=pos+1
             }
-            set atom=..newAtom(ParentElement.type,..nextNotEOL(pos-1))
-            do ParentElement.AddPart(atom)
-            set ok=1
-        } else {
-            set ok=0
+            Set atom=..newAtom(ParentElement.type,..nextNotEOL(pos-1))
+            Do ParentElement.AddPart(atom)
+            Set ok=1
+        } Else {
+            Set ok=0
         }
     }
     $$$DEBUGMethodEnd
-    quit ok
+    Quit ok
 }
 
 /// sql_number ::= 'NEED NUMBER'
@@ -68,34 +68,31 @@ Method SqlNumber(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.D
 {
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
-	;$$$DEBUG("%path="_%path)
-    Set digits="01234567890."
-	Set n="",done=0
-	While ('..eof()) && (digits[..peek(1)) {
-		Set n=n_..next()
-        Set done=1
-	}
-    ; -123.456E
-    If done,((..peek(1)="E") || (..peek(1)="e")) {
-        Set n=n_..nextNotEOL(1)
-        ; 123.456E-
-        If ..peek(1)="-"{
-            Set n=n_..nextNotEOL(1)
+    Set ch50=..stream.PeekToEol()
+    Set pos=1,dot=0
+    If $EXTRACT(ch50,pos)=".",$EXTRACT(ch50,pos+1)?1N Set pos=pos+1,dot=1
+    If $EXTRACT(ch50,pos)?1N Set pos=pos+1
+    If pos>1 {
+        ; 123
+        While $EXTRACT(ch50,pos)?1N { Set pos=pos+1 }
+        ; 123.
+        If 'dot,$EXTRACT(ch50,pos)="." { Set pos=pos+1 }
+        ; 123.456
+        While $EXTRACT(ch50,pos)?1N { Set pos=pos+1 }
+        ; 123.456E
+        If ($EXTRACT(ch50,pos)="E") || ($EXTRACT(ch50,pos)="e") {
+            Set pos=pos+1
+            ; 123.456E-
+            If $EXTRACT(ch50,pos)="-" { Set pos=pos+1 }
+            ; 123.456E-78
+            While $EXTRACT(ch50,pos)?1N { Set pos=pos+1 }
         }
-
-        ; -123.456E-789
-        While (..peek(1)?1N) {
-            Set n=n_..nextNotEOL(1)
-        }
-    }
-    
-	If done {
-        Set atom=..newAtom("Number",n)
+        Set atom=..newAtom("Number",..next(pos-1))
         Do ParentElement.AddPart(atom)
-		Set ok=1
-	} Else {
-		Set ok=0
-	}
+        Set ok=1
+    } Else {
+        Set ok=0
+    }
 	$$$DEBUGMethodEnd
 	Quit ok
 }
@@ -158,9 +155,9 @@ Method SqlCosVariable(ParentElement As PXW.DEV.BNF.Element) As %Library.Boolean
     Set parser.whitespace=..whitespace
     Set parser.comment=..comment
     ;d parser.skipWhiteSpaceAndComments()
-    if parser.ThisObjectDirectProperty(subElement) {
-        set ok=1
-    } elseIf parser.Variable(subElement) {
+    If parser.ThisObjectDirectProperty(subElement) {
+        Set ok=1
+    } ElseIf parser.Variable(subElement) {
         Set ok=1
     } 
     If ok=1 {
@@ -188,9 +185,9 @@ Method SqlCosVariableSet(ParentElement As PXW.DEV.BNF.Element) As %Library.Boole
     Set parser.whitespace=..whitespace
     Set parser.comment=..comment
     ;d parser.skipWhiteSpaceAndComments()
-    if parser.ThisObjectDirectProperty(subElement) {
-        set ok=1
-    } elseIf parser.VariableSet(subElement) {
+    If parser.ThisObjectDirectProperty(subElement) {
+        Set ok=1
+    } ElseIf parser.VariableSet(subElement) {
         Set ok=1
     } 
     If ok=1 {
