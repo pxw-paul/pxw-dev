@@ -30,13 +30,19 @@ subquery_specification 		::= select_command ( union select_command )*
 with_command 				::= 'WITH' with_clause (',' with_clause)*
 with_clause					::= alias_name 'AS' '(' select_command ( union select_command )* ')' 
  
-select_command				::= 'SELECT' [ set_quantifier ] select_list [select_into] [ table_expression ]
+select_command				::= 'SELECT' set_quantifier* select_list [select_into] [ table_expression ]
 
-set_quantifier              ::= ( ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) | 'ALL' | ('TOP' sql_expression) | '%NOFPLAN' | '%NOLOCK' | '%NORUNTIME' | ('%PROFILE' ['ALL']) )*
+set_quantifier              ::= ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) 
+								| 'ALL' 
+								| ('TOP' sql_expression) 
+								| '%NOFPLAN' 
+								| '%NOLOCK' 
+								| '%NORUNTIME' 
+								| ('%PROFILE' ['ALL'])
  
 select_list                 ::= select_sublist ( ',' select_sublist )*
 
-select_sublist              ::= derived_column | (qualifier  '.' '*')
+select_sublist              ::= derived_column | (qualifier  '.' '*') | '*'
 
 derived_column              ::= sql_expression [ as_clause ] 
 
@@ -461,10 +467,10 @@ qualifier ::= table_name /* | <correlation name> */
 
 number                              ::= ('regexp:[0-9]*' [ '.' 'regexp:[0-9]+'] [ ('e' | 'E') 'regexp:[0-9]+']) | ('.' 'regexp:[0-9]+' [ ('e' | 'E') 'regexp:[0-9]+'])  
 
-schema_name ::= identifier
+schema_name          ::= identifier
 qualified_identifier ::= identifier
-column_name ::= identifier 
-alias_name ::= identifier
+column_name          ::= !("LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")) identifier 
+alias_name           ::= !("LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")) identifier
 identifier                    ::= 'regexp:(((\%[a-zA-Z0-9])|(\$[a-zA-Z])|[a-zA-Z])[a-zA-Z0-9\.]*)' 
 
     ]]></data></bnf>

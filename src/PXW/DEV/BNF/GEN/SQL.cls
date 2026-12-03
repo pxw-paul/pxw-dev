@@ -5,17 +5,19 @@ Parameter KeywordPattern = "1.A";
 
 Parameter Keywords = "ABS,ACOS,ALL,AND,AS,ASC,ASCII,ASIN,ATAN,AVG,BETWEEN,BOTH,BY,CALL,CASE,CAST,CEILING,CHAR,CHARINDEX,CLOSE,COALESCE,COLUMNS,CONCAT,CONVERT,COS,COT,COUNT,CREATE,CROSS,CURDATE,CURRENT,CURSOR,CURTIME,D,DATABASE,DATALENGTH,DATE,DATEADD,DATEDIFF,DATENAME,DATEPART,DAY,DAYNAME,DAYOFMONTH,DAYOFWEEK,DAYOFYEAR,DD,DECLARE,DECODE,DEGREES,DELETE,DESC,DISTINCT,DROP,DW,DY,E,ELSE,EMBEDDING,END,ESCAPE,EXECUTE,EXISTS,EXP,FETCH,FLOOR,FN,FOLLOWING,FOR,FROM,FULL,GETDATE,GETUTCDATE,GREATEST,GROUP,H,HASHBYTES,HAVING,HH,HOUR,IFNULL,IN,INNER,INSERT,INSTR,INT,INTO,IS,ISNULL,ISNUMERIC,JOIN,LCASE,LEADING,LEAST,LEFT,LEN,LENGTH,LIKE,LIST,LOG,LOWER,LPAD,LTRIM,M,MAX,MI,MILLISECOND,MIN,MINUTE,MM,MOD,MONTH,MONTHNAME,MS,N,NATURAL,NOT,NOW,NULL,NULLIF,NVL,ON,ONLY,OPEN,OR,ORDER,OUTER,OVER,PARTITION,PATH,PI,POSITION,POWER,PRECEDING,PREDICT,PROBABILITY,Q,QQ,QUARTER,RADIANS,READ,REFERENCES,REPEAT,REPLACE,REPLICATE,REVERSE,RIGHT,ROUND,ROW,ROWS,RPAD,RTRIM,S,SECOND,SELECT,SET,SIGN,SIN,SIZE,SOME,SPACE,SQLTIMESTAMP,SQRT,SQUARE,SS,STR,STRING,STS,STUFF,SUBSTR,SUBSTRING,SUM,SYSDATE,TABLE,TAN,THEN,TIMESTAMP,TIMESTAMPADD,TIMESTAMPDIFF,TOP,TRAILING,TRIM,TRUNCATE,UCASE,UNBOUNDED,UNION,UPDATE,UPPER,USER,USING,VALUES,VARCHAR,VIEW,W,WEEK,WEEKDAY,WHEN,WHERE,WITH,WK,WW,XMLCONCAT,XMLELEMENT,XMLFOREST,Y,YEAR,YY,YYYY";
 
-///  alias_name ::= identifier
-/// summary=C
+///  alias_name ::= !("LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")) identifier
+/// summary=?4NotRule4?&C
 Method AliasName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean
 {
-	; rules summary C
+	; rules summary ?4NotRule4?&C
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
 	$$$BNFSTART(subElement)
 	set done=0 ; method start
-	if ..Identifier(.subElement,.addedElement)  {
-		set done=1 ; end compileRules
+	if '..AliasName1Sub(.subElement,.addedElement)  {
+		if ..Identifier(.subElement,.addedElement)  {
+			set done=1 ; end compileRules
+		}
 	}
 
 	if done {
@@ -26,6 +28,72 @@ Method AliasName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.D
 		set ok=0
 	}
 	$$$DEBUGMethodEnd
+	quit ok
+}
+
+/// "LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")
+/// summary=K|K|K|K|K|K|K|K|K|K|(K&K)
+Method AliasName1Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+{
+	; rules summary K|K|K|K|K|K|K|K|K|K|(K&K)
+	$$$BNFSTART(subElement)
+	set done=0 ; method start
+	if ..addKeyword(.subElement,"LEFT")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"RIGHT")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"INNER")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"OUTER")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"CROSS")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"JOIN")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"FROM")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"WHERE")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"UNION")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"ON")  {
+		set done=1 ; or
+	} elseif ..AliasName2Sub(.subElement,.addedElement)  {
+		set done=1 ; end compileRules
+	}
+
+	if done {
+		$$$BNFCOMMITCOPY(subElement,ParentElement)
+		set ok=1
+	} else {
+		$$$BNFROLLBACK(subElement)
+		set ok=0
+	}
+	quit ok
+}
+
+/// "ORDER" "BY"
+/// summary values:ORDER
+/// summary=K&K
+Method AliasName2Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+{
+	; rules summary K&K
+	if '(..isKeyword("ORDER")) { quit 0 /* normal */ }
+	$$$BNFSTART(subElement)
+	set done=0 ; method start
+	if ..addKeyword(.subElement,"ORDER")  {
+		if ..addKeyword(.subElement,"BY")  {
+			set done=1 ; end compileRules
+		}
+	}
+
+	if done {
+		$$$BNFCOMMITCOPY(subElement,ParentElement)
+		set ok=1
+	} else {
+		$$$BNFROLLBACK(subElement)
+		set ok=0
+	}
 	quit ok
 }
 
@@ -491,17 +559,19 @@ Method ColonSqlCosVariable(ParentElement As PXW.DEV.BNF.Element, ByRef subElemen
 	quit ok
 }
 
-///  column_name ::= identifier
-/// summary=C
+///  column_name ::= !("LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")) identifier
+/// summary=?4NotRule4?&C
 Method ColumnName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean
 {
-	; rules summary C
+	; rules summary ?4NotRule4?&C
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
 	$$$BNFSTART(subElement)
 	set done=0 ; method start
-	if ..Identifier(.subElement,.addedElement)  {
-		set done=1 ; end compileRules
+	if '..ColumnName1Sub(.subElement,.addedElement)  {
+		if ..Identifier(.subElement,.addedElement)  {
+			set done=1 ; end compileRules
+		}
 	}
 
 	if done {
@@ -512,6 +582,72 @@ Method ColumnName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.
 		set ok=0
 	}
 	$$$DEBUGMethodEnd
+	quit ok
+}
+
+/// "LEFT" | "RIGHT" | "INNER" | "OUTER" | "CROSS" | "JOIN" | "FROM" | "WHERE" | "UNION" | "ON" | ("ORDER" "BY")
+/// summary=K|K|K|K|K|K|K|K|K|K|(K&K)
+Method ColumnName1Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+{
+	; rules summary K|K|K|K|K|K|K|K|K|K|(K&K)
+	$$$BNFSTART(subElement)
+	set done=0 ; method start
+	if ..addKeyword(.subElement,"LEFT")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"RIGHT")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"INNER")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"OUTER")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"CROSS")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"JOIN")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"FROM")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"WHERE")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"UNION")  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"ON")  {
+		set done=1 ; or
+	} elseif ..ColumnName2Sub(.subElement,.addedElement)  {
+		set done=1 ; end compileRules
+	}
+
+	if done {
+		$$$BNFCOMMITCOPY(subElement,ParentElement)
+		set ok=1
+	} else {
+		$$$BNFROLLBACK(subElement)
+		set ok=0
+	}
+	quit ok
+}
+
+/// "ORDER" "BY"
+/// summary values:ORDER
+/// summary=K&K
+Method ColumnName2Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+{
+	; rules summary K&K
+	if '(..isKeyword("ORDER")) { quit 0 /* normal */ }
+	$$$BNFSTART(subElement)
+	set done=0 ; method start
+	if ..addKeyword(.subElement,"ORDER")  {
+		if ..addKeyword(.subElement,"BY")  {
+			set done=1 ; end compileRules
+		}
+	}
+
+	if done {
+		$$$BNFCOMMITCOPY(subElement,ParentElement)
+		set ok=1
+	} else {
+		$$$BNFROLLBACK(subElement)
+		set ok=0
+	}
 	quit ok
 }
 
@@ -3433,19 +3569,19 @@ Method SchemaName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.
 	quit ok
 }
 
-///  select_command ::= 'SELECT' [ set_quantifier ] select_list [select_into] [ table_expression ]
+///  select_command ::= 'SELECT' set_quantifier* select_list [select_into] [ table_expression ]
 /// summary values:SELECT
-/// summary=K&[C]&C&[C]&[C]
+/// summary=K&(C)*&C&[C]&[C]
 Method SelectCommand(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean
 {
-	; rules summary K&[C]&C&[C]&[C]
+	; rules summary K&(C)*&C&[C]&[C]
 	if '(..isKeyword("SELECT")) { quit 0 /* normal */ }
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
 	$$$BNFSTART(subElement)
 	set done=0 ; method start
 	if ..addKeyword(.subElement,"SELECT")  {
-		if $S(..SetQuantifier(.subElement,.addedElement) :1,1:1) {
+		if ..SelectCommand1RepZero(.subElement,.addedElement)  {
 			if ..SelectList(.subElement,.addedElement)  {
 				if $S(..SelectInto(.subElement,.addedElement) :1,1:1) {
 					if $S(..TableExpression(.subElement,.addedElement) :1,1:1) {
@@ -3464,6 +3600,19 @@ Method SelectCommand(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As P
 		set ok=0
 	}
 	$$$DEBUGMethodEnd
+	quit ok
+}
+
+///  set_quantifier*
+Method SelectCommand1RepZero(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+{
+	; rules summary C
+	set subElement=ParentElement
+	; method start
+	while ..SetQuantifier(.subElement,.addedElement)  {
+		;
+	}
+	set ok=1
 	quit ok
 }
 
@@ -3625,11 +3774,11 @@ Method SelectList2Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As 
 	quit ok
 }
 
-///  select_sublist ::= derived_column | (qualifier '.' '*')
-/// summary=C|(C&P&P)
+///  select_sublist ::= derived_column | (qualifier '.' '*') | '*'
+/// summary=C|(C&P&P)|P
 Method SelectSublist(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean
 {
-	; rules summary C|(C&P&P)
+	; rules summary C|(C&P&P)|P
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
 	$$$BNFSTART(subElement)
@@ -3637,6 +3786,8 @@ Method SelectSublist(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As P
 	if ..DerivedColumn(.subElement,.addedElement)  {
 		set done=1 ; or
 	} elseif ..SelectSublist1Sub(.subElement,.addedElement)  {
+		set done=1 ; or
+	} elseif ..addPunctuation(.subElement,"*")  {
 		set done=1 ; end compileRules
 	}
 
@@ -3676,16 +3827,28 @@ Method SelectSublist1Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement 
 	quit ok
 }
 
-///  set_quantifier ::= ( ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) | 'ALL' | ('TOP' sql_expression) | '%NOFPLAN' | '%NOLOCK' | '%NORUNTIME' | ('%PROFILE' ['ALL']) )*
-/// summary=(((K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])))*
+///  set_quantifier ::= ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) | 'ALL' | ('TOP' sql_expression) | '%NOFPLAN' | '%NOLOCK' | '%NORUNTIME' | ('%PROFILE' ['ALL'])
+/// summary=(K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])
 Method SetQuantifier(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean
 {
-	; rules summary (((K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])))*
+	; rules summary (K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])
 	$$$DEBUGMethodBegin
 	$$$BNFPATH
 	$$$BNFSTART(subElement)
 	set done=0 ; method start
-	if ..SetQuantifier1RepZero(.subElement,.addedElement)  {
+	if ..SetQuantifier1Sub(.subElement,.addedElement)  {
+		set done=1 ; or
+	} elseif ..addKeyword(.subElement,"ALL")  {
+		set done=1 ; or
+	} elseif ..SetQuantifier5Sub(.subElement,.addedElement)  {
+		set done=1 ; or
+	} elseif ..addPunctuation(.subElement,"%NOFPLAN")  {
+		set done=1 ; or
+	} elseif ..addPunctuation(.subElement,"%NOLOCK")  {
+		set done=1 ; or
+	} elseif ..addPunctuation(.subElement,"%NORUNTIME")  {
+		set done=1 ; or
+	} elseif ..SetQuantifier6Sub(.subElement,.addedElement)  {
 		set done=1 ; end compileRules
 	}
 
@@ -3700,63 +3863,14 @@ Method SetQuantifier(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As P
 	quit ok
 }
 
-///  ( ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) | 'ALL' | ('TOP' sql_expression) | '%NOFPLAN' | '%NOLOCK' | '%NORUNTIME' | ('%PROFILE' ['ALL']) )*
-Method SetQuantifier1RepZero(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
-{
-	; rules summary ((K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K]))
-	set subElement=ParentElement
-	; method start
-	while ..SetQuantifier2Sub(.subElement,.addedElement)  {
-		;
-	}
-	set ok=1
-	quit ok
-}
-
-///  ( 'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ] ) | 'ALL' | ('TOP' sql_expression) | '%NOFPLAN' | '%NOLOCK' | '%NORUNTIME' | ('%PROFILE' ['ALL'])
-/// summary=(K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])
-Method SetQuantifier2Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
-{
-	; rules summary (K&[K&P&C&((P&C))*&P])|K|(K&C)|P|P|P|(P&[K])
-	$$$BNFSTART(subElement)
-	set done=0 ; method start
-	if ..SetQuantifier3Sub(.subElement,.addedElement)  {
-		set done=1 ; or
-	} elseif ..addKeyword(.subElement,"ALL")  {
-		set done=1 ; or
-	} elseif ..SetQuantifier7Sub(.subElement,.addedElement)  {
-		set done=1 ; or
-	} elseif ..addPunctuation(.subElement,"%NOFPLAN")  {
-		set done=1 ; or
-	} elseif ..addPunctuation(.subElement,"%NOLOCK")  {
-		set done=1 ; or
-	} elseif ..addPunctuation(.subElement,"%NORUNTIME")  {
-		set done=1 ; or
-	} elseif ..SetQuantifier8Sub(.subElement,.addedElement)  {
-		set done=1 ; end compileRules
-	}
-
-	if done {
-		$$$BNFCOMMITCOPY(subElement,ParentElement)
-		set ok=1
-	} else {
-		$$$BNFROLLBACK(subElement)
-		set ok=0
-	}
-	quit ok
-}
-
 ///  'DISTINCT' ['BY' '(' sql_expression ( ',' sql_expression )* ')' ]
-/// summary values:DISTINCT
 /// summary=K&[K&P&C&((P&C))*&P]
-Method SetQuantifier3Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier1Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
-	; rules summary K&[K&P&C&((P&C))*&P]
-	if '(..isKeyword("DISTINCT")) { quit 0 /* normal */ }
 	$$$BNFSTART(subElement)
 	set done=0 ; method start
 	if ..addKeyword(.subElement,"DISTINCT")  {
-		if ..SetQuantifier4OptGrp(.subElement,.addedElement)  {
+		if ..SetQuantifier2OptGrp(.subElement,.addedElement)  {
 			set done=1 ; end compileRules
 		}
 	}
@@ -3774,7 +3888,7 @@ Method SetQuantifier3Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement 
 /// 
 /// summary values:BY
 /// summary=K&P&C&((P&C))*&P
-Method SetQuantifier4OptGrp(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier2OptGrp(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
 	; rules summary K&P&C&((P&C))*&P
 	if '(..isKeyword("BY")) { quit 1 /* not found is OK */ }
@@ -3783,7 +3897,7 @@ Method SetQuantifier4OptGrp(ParentElement As PXW.DEV.BNF.Element, ByRef subEleme
 	if ..addKeyword(.subElement,"BY")  {
 		if ..addPunctuation(.subElement,"(")  {
 			if ..SqlExpression(.subElement,.addedElement)  {
-				if ..SetQuantifier5RepZero(.subElement,.addedElement)  {
+				if ..SetQuantifier3RepZero(.subElement,.addedElement)  {
 					if ..addPunctuation(.subElement,")")  {
 						set done=1 ; end compileRules
 					}
@@ -3803,12 +3917,12 @@ Method SetQuantifier4OptGrp(ParentElement As PXW.DEV.BNF.Element, ByRef subEleme
 }
 
 ///  ( ',' sql_expression )*
-Method SetQuantifier5RepZero(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier3RepZero(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
 	; rules summary (P&C)
 	set subElement=ParentElement
 	; method start
-	while ..SetQuantifier6Sub(.subElement,.addedElement)  {
+	while ..SetQuantifier4Sub(.subElement,.addedElement)  {
 		;
 	}
 	set ok=1
@@ -3818,7 +3932,7 @@ Method SetQuantifier5RepZero(ParentElement As PXW.DEV.BNF.Element, ByRef subElem
 ///  ',' sql_expression
 /// summary values:,
 /// summary=P&C
-Method SetQuantifier6Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier4Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
 	; rules summary P&C
 	if '..isPunctuation(",",1) { quit 0 /* normal */ }
@@ -3843,7 +3957,7 @@ Method SetQuantifier6Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement 
 /// 'TOP' sql_expression
 /// summary values:TOP
 /// summary=K&C
-Method SetQuantifier7Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier5Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
 	; rules summary K&C
 	if '(..isKeyword("TOP")) { quit 0 /* normal */ }
@@ -3868,7 +3982,7 @@ Method SetQuantifier7Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement 
 /// '%PROFILE' ['ALL']
 /// summary values:%PROFILE
 /// summary=P&[K]
-Method SetQuantifier8Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
+Method SetQuantifier6Sub(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Boolean [ Final, Private ]
 {
 	; rules summary P&[K]
 	if '..isStringSingle("%PROFILE",8) { quit 0 /* normal */ }

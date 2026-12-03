@@ -1,6 +1,33 @@
 Class PXW.DEV.UnitTests.BNF.TestSQL Extends %UnitTest.TestCase
 {
 
+Method TestIdentifier()
+{
+    ; valid names
+    Set pmeth="Identifier"
+    Do $$$AssertEquals(..parseAndFlat("x",pmeth),":x")
+    Do $$$AssertEquals(..parseAndFlat("ab.cde",pmeth),":ab") ; just the first part up to .
+    Do $$$AssertEquals(..parseAndFlat("ab1",pmeth),":ab1")
+    Do $$$AssertEquals(..parseAndFlat("ab1cde",pmeth),":ab1cde")
+    Do $$$AssertEquals(..parseAndFlat("%",pmeth),":%")
+    Do $$$AssertEquals(..parseAndFlat("%abc",pmeth),":%abc")
+    Do $$$AssertEquals(..parseAndFlat("%123",pmeth),":%123")
+    Do $$$AssertEquals(..parseAndFlat("%%a",pmeth),":%%a")
+    Do $$$AssertEquals(..parseAndFlat("%%",pmeth),":%%")
+
+    Do $$$AssertEquals(..parseAndFlat("%%_",pmeth),":%%_")
+    Do $$$AssertEquals(..parseAndFlat("_abc",pmeth),":_abc")
+    Do $$$AssertEquals(..parseAndFlat("a_b_c",pmeth),":a_b_c")
+
+    Do $$$AssertEquals(..parseAndFlat("""name in string""",pmeth),":name in string")
+
+    ; return nothing, no valid name
+    Do $$$AssertEquals(..parseExpectFail("1",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("+",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("1a",pmeth),0)
+    Do $$$AssertEquals(..parseExpectFail("-",pmeth),0)
+}
+
 Method TestSelect()
 {
     Do $$$AssertEquals(..parseAndFlat("SELECT cola,colb"),"SelectCommand:{Keyword:SELECT,SelectList:{ColumnName:cola,,,ColumnName:colb}}")
@@ -85,4 +112,16 @@ ClassMethod flatten(Element As PXW.DEV.Element) As %String
 	Quit str
 }
 
+ClassMethod parseExpectFail(text As %String, method As %String = "CosCodeBlock", class As %String = "PXW.DEV.BNF.Run.COS") As %Boolean
+{
+    #dim x as PXW.DEV.BNF.super
+    Set element=##class(PXW.DEV.Element).%New()
+    Set %section=element
+    ;Set x=$SYSTEM.OBJ.New(class)
+    Set x=$CLASSMETHOD(class,"%New")
+    Set x.stream=##class(PXW.DEV.InputStream).NewString(text)
+    Set ok=$METHOD(x,method,element)
+    ;If 'ok $$$ThrowStatus($$$ERROR(5001,"Method "_method_" returned "_ok))
+    Quit ok
+}
 }

@@ -1030,7 +1030,7 @@ Method checkCDEFOneClassMemberRtype(element As PXW.DEV.BNF.Elements.ClassDefinit
 {
 	$$$DEBUGMethodBegin
 	/// Non abstract method where there is a return type but no quit to match it
-	If $$$LOWER(..CodeMode)'="expression",'..ClassIsAbstract,'..MethodIsAbstract,..ReturnType'="",..QuitFound=0 {
+	If $$$LOWER(..CodeMode)'="call",$$$LOWER(..CodeMode)'="expression",'..ClassIsAbstract,'..MethodIsAbstract,..ReturnType'="",..QuitFound=0 {
 		If $$$LOWER(..CodeMode)["generator" {
 			Do ..AddElementWarning(..ReturnTypeElement,"RTYPE","GeneratOR method should return %Status, even if the generatED code doesn't.")
 		} Else {

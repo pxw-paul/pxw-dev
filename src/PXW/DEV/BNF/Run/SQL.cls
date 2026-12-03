@@ -4,91 +4,6 @@ Class PXW.DEV.BNF.Run.SQL Extends PXW.DEV.BNF.GEN.SQL
 /// Set to CDEF, COS
 Property commentMode As %String [ InitialExpression = "SQL" ];
 
-/// alias_name ::= identifier
-///  summary=F
-///  type=group
-Method AliasName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Element) As %Library.Boolean
-{
-	$$$DEBUGMethodBegin
-	$$$BNFPATH
-	;$$$DEBUG("%path="_%path)
-	$$$BNFSTART(subElement)
-	Set done=0
-	If ..Identifier(subElement,.addedAtom) {
-        Set string=$$$UPPER(subElement.ToString(0))
-        ; an alias must not be any of the following
-        $$$DEBUG("Alias name found:"_string)
-        If $LISTFIND($LISTBUILD("LEFT","RIGHT","INNER","OUTER","CROSS","JOIN","FROM","WHERE","UNION","ON","INTO","SET","HAVING"),string)>0 {
-            Set done=0
-        } Else {
-            ; it may be ORDER unless its followed by BY
-            If $LISTFIND($LISTBUILD("ORDER","GROUP"),string) {
-                Do ..skipWhiteSpaceAndComments()
-                Set peek=$$$UPPER(..peek(2))
-                If peek="BY" {
-                    Set done=0
-                } Else {
-                    Set done=1
-                }
-            } Else {
-		        Set done=1
-            }
-        }
-	}
-	If done {
-		$$$BNFCOMMIT(subElement,ParentElement)
-		Set ok=1
-	} Else {
-		$$$BNFROLLBACK(subElement)
-		Set ok=0
-	}
-	$$$DEBUGMethodEnd
-	Quit ok
-}
-
-/// column_name ::= identifier
-///  summary=F
-///  type=group
-Method ColumnName(ParentElement As PXW.DEV.BNF.Element, ByRef subElement As PXW.DEV.BNF.Elements.SQL) As %Library.Boolean
-{
-	$$$DEBUGMethodBegin
-	$$$BNFPATH
-	;$$$DEBUG("%path="_%path)
-	$$$BNFSTART(subElement)
-	Set done=0
-    If ..addPunctuation(subElement,"*") {
-        Set done=1
-    } ElseIf ..Identifier(subElement,.addedElement)	 {
-        Set string=$$$UPPER(subElement.ToString(0))
-        ; an alias must not be any of the following
-        If $LISTFIND($LISTBUILD("LEFT","RIGHT","INNER","OUTER","CROSS","JOIN","FROM","WHERE","UNION","ON","INTO"),string)>0 {
-            Set done=0
-        } Else {
-            ; it may be ORDER unless its followed by BY
-            If string="ORDER" {
-                Do ..skipWhiteSpaceAndComments()
-                Set peek=$$$UPPER(..peek(2))
-                If peek="BY" {
-                    Set done=0
-                } Else {
-                    Set done=1
-                }
-            } Else {
-		        Set done=1
-            }
-        }
-    }
-	If done {
-		$$$BNFCOMMIT(subElement,ParentElement)
-		Set ok=1
-	} Else {
-		$$$BNFROLLBACK(subElement)
-		Set ok=0
-	}
-	$$$DEBUGMethodEnd
-	Quit ok
-}
-
 Method Identifier(ParentElement As PXW.DEV.BNF.Element) As %Boolean
 {
     $$$DEBUGMethodBegin
@@ -98,62 +13,52 @@ Method Identifier(ParentElement As PXW.DEV.BNF.Element) As %Boolean
     ;d ..skipWhiteSpaceAndComments()
     Do:('..whitespace&&'..comment) ..skipWhiteSpaceAndComments()
 
-    Set value=""
-    Set ok=0
-
-    ; identifiers in SQL can be in ""
-    If ..peek(1)="""" {
-        
-        Set q1=..next()
-        Set ok=1
-        While ok {
-            Set ch2=..peek(2)
-            If ch2="""""" {
-                Set value=value_..next(2)
-            } ElseIf ..peek(1)'="""" {
-                Set value=value_..next()
-            } Else {
-                Set ok=0
+    ; identifiers can be strings ""
+    if ..peek(1)="""" {
+        set q1=..next()
+        set instring=1
+        set ch50=..stream.PeekToEol()
+        set pos=1
+        while $e(ch50,pos)'="" && instring {
+            set ch=$e(ch50,pos),ch2=$e(ch50,pos+1)
+            ; embedded quotes or end of string
+            if ch="""" {
+                if ch2="""" {
+                    set pos=pos+2
+                } else {
+                    set instring=0
+                }
+            } else {
+                set pos=pos+1
             }
         }
-        Set q2=..next()
-        Set atom=..newAtom(ParentElement.type,value)
-        Set atom.start=q1
-        Set atom.end=q2
-        Do ParentElement.AddPart(atom)
-        Set ok=1
-    } Else {
-
-        If ..peek(1)="%" Set value=..next()
-        If ..peek(1)="%" Set value=..next()
-        If ..peek(1)="_" Set value=..next()
-        ; not a letter (or number)
-        Set ch=..peek(1)
-        ; no % so must start with a letter
-        If value="",ch?1A Set value=..next()
-
-        Set ok=1    
-        If value="" {
-            $$$DEBUG("checking identifier, ok=0")
-            Set ok=0
-        }
-    
-        If ok {
-
-            Set ch=..peek(1)
-            While (ch?1A) || (ch?1N) || (ch="_")  {
-                Set value=value_..next()
-                Set ch=..peek(1)
+        set string=..nextNotEOL(pos-1)
+        set q2=..next()
+        set atom=..newAtom(ParentElement.type,string)
+        set atom.start=q1
+        set atom.end=q2
+        do ParentElement.AddPart(atom)
+        set ok=1
+    } else {
+        s ch50=..stream.PeekToEol()
+        set pos=1
+        if $e(ch50,pos)="%" set pos=pos+1
+        if $e(ch50,pos)="%" set pos=pos+1
+        if $e(ch50,pos)="_" set pos=pos+1
+        if $e(ch50,pos)?1A set pos=pos+1
+        if pos>1 {
+            while ($e(ch50,pos,pos)?1AN) || ($e(ch50,pos,pos)="_") {
+                set pos=pos+1
             }
-        
-            Set atom=..newAtom(ParentElement.type,value)
-            Do ParentElement.AddPart(atom)
+            set atom=..newAtom(ParentElement.type,..nextNotEOL(pos-1))
+            do ParentElement.AddPart(atom)
+            set ok=1
+        } else {
+            set ok=0
         }
     }
-    ;$$$DEBUG("checking identifier, ok=1")
-    ;zw atom
     $$$DEBUGMethodEnd
-    Quit ok
+    quit ok
 }
 
 /// sql_number ::= 'NEED NUMBER'

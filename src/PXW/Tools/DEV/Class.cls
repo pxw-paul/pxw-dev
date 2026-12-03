@@ -398,7 +398,7 @@ ClassMethod HREFFrom(Output Class As %String, Output Path As %String, Output Ins
 /// PropertyParameter is the name of the parameter from the property definition (eg property x as %String(XMLNAME=xxx); - "XMLNAME" will be in PP)
 ClassMethod HREFTo(Class As %String, Path As %String = "", LineNumber As %Integer = "", NameSpace As %String = "", CallerClass As %String = "", PropertyParameter As %String = "", FormatOptions As %String = "") As %String
 {
-	If NameSpace'="",$DATA(%NS) Set ons=%NS
+	If NameSpace'="",$DATA(%NS) Set ons=%NS,%NS=NameSpace
 	Set href=##super()
 	If $DATA(ons) Set %NS=ons
 	Set sep="&"
